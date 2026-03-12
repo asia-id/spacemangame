@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SPACEMAN — Crash Game</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600;700&display=swap');
+:root{--bg:#050a1a;--panel:#0a1628;--panel2:#0d1e35;--border:#1a3a5c;--accent:#00c8ff;--accent2:#0066ff;--green:#00ff88;--red:#ff3355;--gold:#ffd700;--text:#e0f0ff;--muted:#4a7a9b;}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+html{height:100%;-webkit-text-size-adjust:100%;text-size-adjust:100%;}
+body{background:var(--bg);color:var(--text);font-family:'Rajdhani',sans-serif;font-size:14px;min-height:100vh;width:100%;overflow-x:hidden;display:flex;flex-direction:column;-webkit-tap-highlight-color:transparent;}
+.fullscreen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;background:var(--bg);z-index:990;}
+.spinner{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.load-txt{font-family:'Orbitron',monospace;color:var(--accent);font-size:.75rem;letter-spacing:2px;}
+.login-card{background:var(--panel);border:1px solid var(--border);border-radius:20px;padding:36px 40px;text-align:center;width:min(360px,92vw);box-shadow:0 0 60px rgba(0,102,255,.15);}
+.login-logo{font-family:'Orbitron',monospace;font-weight:900;font-size:clamp(1.4rem,5vw,2rem);letter-spacing:4px;background:linear-gradient(135deg,#00c8ff,#0066ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:6px;}
+.login-sub{color:var(--muted);font-size:.78rem;letter-spacing:2px;text-transform:uppercase;margin-bottom:20px;}
+.free-badge{display:inline-block;background:rgba(0,255,136,.12);border:1px solid rgba(0,255,136,.35);color:var(--green);padding:4px 14px;border-radius:20px;font-family:'Orbitron',monospace;font-size:.7rem;margin-bottom:20px;}
+.google-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:13px 18px;background:#fff;border:none;border-radius:10px;font-family:'Rajdhani',sans-serif;font-size:.95rem;font-weight:600;color:#333;cursor:pointer;transition:box-shadow .2s,transform .15s;}
+.google-btn:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(255,255,255,.15);}
+.google-btn:active{transform:scale(.98);}
+.google-btn img{width:18px;height:18px;}
+.login-note{margin-top:14px;font-size:.72rem;color:var(--muted);line-height:1.5;}
+#app{display:none;flex-direction:column;min-height:100vh;}
+header{display:flex;justify-content:space-between;align-items:center;padding:0 14px;height:50px;flex-shrink:0;background:var(--panel);border-bottom:1px solid var(--border);gap:8px;}
+.logo{font-family:'Orbitron',monospace;font-weight:900;font-size:clamp(.8rem,2.8vw,1.25rem);letter-spacing:2px;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;flex-shrink:0;}
+.hdr-right{display:flex;align-items:center;gap:6px;min-width:0;flex:1;justify-content:flex-end;}
+.pill{display:flex;align-items:center;gap:5px;background:var(--panel2);border:1px solid var(--border);border-radius:7px;padding:4px 9px;min-width:0;flex-shrink:1;}
+.pill-lbl{color:var(--muted);font-size:.68rem;text-transform:uppercase;letter-spacing:1px;white-space:nowrap;}
+.pill-val{font-family:'Orbitron',monospace;font-size:.9rem;font-weight:700;color:var(--gold);white-space:nowrap;}
+.uavatar{width:24px;height:24px;border-radius:50%;border:1px solid var(--border);flex-shrink:0;}
+.uname{font-size:.8rem;font-weight:600;max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.uid-badge{display:flex;align-items:center;gap:5px;background:rgba(0,200,255,.08);border:1px solid rgba(0,200,255,.25);border-radius:6px;padding:4px 8px;cursor:pointer;transition:background .15s;user-select:none;flex-shrink:0;}
+.uid-badge:hover{background:rgba(0,200,255,.16);}
+.uid-lbl{font-size:.62rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;display:block;}
+.uid-val{font-family:'Orbitron',monospace;font-size:.7rem;color:var(--accent);letter-spacing:1px;}
+.uid-copy{font-size:.7rem;color:var(--muted);}
+.logout-btn{background:rgba(255,51,85,.1);border:1px solid rgba(255,51,85,.3);color:var(--red);padding:4px 9px;border-radius:6px;font-family:'Rajdhani',sans-serif;font-size:.75rem;cursor:pointer;transition:background .15s;white-space:nowrap;flex-shrink:0;}
+.logout-btn:hover{background:rgba(255,51,85,.2);}
+.app-body{display:flex;flex:1;padding:8px;gap:8px;}
+.game-col{display:flex;flex-direction:column;gap:7px;flex:1;min-width:0;}
+.hist-bar{display:flex;gap:4px;overflow-x:auto;padding:5px 7px;flex-shrink:0;background:var(--panel);border:1px solid var(--border);border-radius:8px;scrollbar-width:none;}
+.hist-bar::-webkit-scrollbar{display:none;}
+.hist-item{flex-shrink:0;padding:2px 8px;border-radius:20px;font-family:'Orbitron',monospace;font-size:.66rem;font-weight:700;border:1px solid transparent;}
+.h-low{background:rgba(255,51,85,.15);border-color:rgba(255,51,85,.4);color:var(--red);}
+.h-mid{background:rgba(0,200,255,.1);border-color:rgba(0,200,255,.3);color:var(--accent);}
+.h-hi{background:rgba(255,215,0,.15);border-color:rgba(255,215,0,.4);color:var(--gold);}
+.canvas-wrap{position:relative;flex:1;min-height:260px;overflow:hidden;background:var(--panel);border:1px solid var(--border);border-radius:12px;}
+canvas{display:block;position:absolute;inset:0;width:100%;height:100%;}
+.stars{position:absolute;inset:0;pointer-events:none;background:radial-gradient(1px 1px at 10% 20%,rgba(255,255,255,.8) 0%,transparent 100%),radial-gradient(1px 1px at 30% 60%,rgba(255,255,255,.6) 0%,transparent 100%),radial-gradient(2px 2px at 50% 10%,rgba(0,200,255,.5) 0%,transparent 100%),radial-gradient(1px 1px at 70% 80%,rgba(255,255,255,.7) 0%,transparent 100%),radial-gradient(1px 1px at 85% 30%,rgba(255,255,255,.5) 0%,transparent 100%),radial-gradient(1px 1px at 20% 85%,rgba(255,255,255,.4) 0%,transparent 100%);}
+.mult-ov{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;z-index:5;}
+.mult-val{font-family:'Orbitron',monospace;font-weight:900;font-size:clamp(2rem,6vw,4rem);line-height:1;text-shadow:0 0 30px currentColor,0 0 60px currentColor;transition:color .3s;}
+.mult-val.st-run{color:var(--green);}
+.mult-val.st-crash{color:var(--red);}
+.mult-val.st-wait{color:var(--muted);font-size:clamp(1.2rem,3.5vw,2rem);}
+.mult-lbl{font-size:.78rem;letter-spacing:3px;color:var(--muted);text-transform:uppercase;margin-top:4px;}
+.cd-ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,10,26,.72);z-index:15;pointer-events:none;opacity:0;transition:opacity .3s;}
+.cd-ov.show{opacity:1;}
+.cd-txt{font-family:'Orbitron',monospace;font-size:clamp(.9rem,2.5vw,1.3rem);color:var(--accent);text-align:center;}
+.cd-num{font-size:clamp(2rem,7vw,3rem);font-weight:900;color:var(--gold);display:block;}
+.crash-ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:20px;padding-bottom:10%;background:rgba(255,51,85,.07);z-index:10;pointer-events:none;opacity:0;transition:opacity .4s;}
+.crash-ov.show{opacity:1;}
+.crash-title{font-family:'Orbitron',monospace;font-size:clamp(1.5rem,5vw,2.5rem);font-weight:900;color:var(--red);text-shadow:0 0 30px var(--red);animation:shake .3s ease;}
+.crash-sub{font-family:'Orbitron',monospace;font-size:clamp(.8rem,2.5vw,1rem);color:var(--text);}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.srv-badge{position:absolute;top:7px;left:7px;z-index:20;display:flex;align-items:center;gap:5px;background:rgba(0,255,136,.1);border:1px solid rgba(0,255,136,.3);border-radius:6px;padding:3px 7px;font-size:.6rem;color:var(--green);font-family:'Orbitron',monospace;letter-spacing:1px;}
+.srv-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:blink2 1s infinite;}
+@keyframes blink2{0%,100%{opacity:1}50%{opacity:.3}}
+.status-bar{display:flex;align-items:center;gap:7px;flex-shrink:0;padding:5px 9px;background:var(--panel);border:1px solid var(--border);border-radius:7px;font-size:.76rem;}
+.sdot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.sdot.run{background:var(--green);box-shadow:0 0 8px var(--green);animation:blink2 1s infinite;}
+.sdot.wait{background:var(--gold);box-shadow:0 0 8px var(--gold);}
+.sdot.crash{background:var(--red);box-shadow:0 0 8px var(--red);}
+.stxt{color:var(--muted);}
+.stxt span{color:var(--text);font-weight:600;}
+.bet-panel{width:min(265px,36vw);flex-shrink:0;display:flex;flex-direction:column;gap:7px;overflow-y:auto;scrollbar-width:none;}
+.bet-panel::-webkit-scrollbar{display:none;}
+.box{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:11px;flex-shrink:0;}
+.box-title{font-family:'Orbitron',monospace;font-size:.63rem;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:9px;padding-bottom:6px;border-bottom:1px solid var(--border);}
+.bet-row{display:flex;align-items:center;gap:6px;margin-bottom:7px;}
+.blbl{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;flex-shrink:0;}
+.binput-wrap{flex:1;display:flex;align-items:center;background:var(--bg);border:1px solid var(--border);border-radius:6px;overflow:hidden;}
+.binput-wrap:focus-within{border-color:var(--accent);}
+.bsym{padding:0 6px;color:var(--gold);font-family:'Orbitron',monospace;font-size:.75rem;}
+input[type=number]{background:transparent;border:none;outline:none;color:var(--text);font-family:'Orbitron',monospace;font-size:.88rem;font-weight:700;width:100%;padding:6px 3px;-moz-appearance:textfield;}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;}
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin-bottom:7px;}
+.chip{background:var(--panel2);border:1px solid var(--border);border-radius:5px;color:var(--text);font-family:'Rajdhani',sans-serif;font-size:.72rem;font-weight:600;padding:4px 2px;cursor:pointer;text-align:center;transition:all .15s;}
+.chip:hover{border-color:var(--accent);color:var(--accent);background:rgba(0,200,255,.08);}
+.auto-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;}
+.tgl-wrap{display:flex;align-items:center;gap:6px;}
+.tgl{width:32px;height:18px;background:var(--border);border-radius:9px;position:relative;cursor:pointer;transition:background .2s;flex-shrink:0;}
+.tgl.on{background:var(--accent2);}
+.tgl::after{content:'';position:absolute;width:14px;height:14px;background:#fff;border-radius:50%;top:2px;left:2px;transition:left .2s;}
+.tgl.on::after{left:16px;}
+.ac-input{width:68px;}
+.bet-btn{width:100%;padding:12px;border:none;border-radius:8px;font-family:'Orbitron',monospace;font-size:.82rem;font-weight:700;letter-spacing:1px;cursor:pointer;transition:all .2s;line-height:1.2;}
+.bet-btn.place{background:linear-gradient(135deg,#00cc66,#009944);color:#fff;box-shadow:0 4px 18px rgba(0,204,102,.4);}
+.bet-btn.place:hover{transform:translateY(-1px);box-shadow:0 6px 22px rgba(0,204,102,.5);}
+.bet-btn.cashout{background:linear-gradient(135deg,#ff6600,#cc4400);color:#fff;animation:pc .8s ease infinite;}
+@keyframes pc{0%,100%{box-shadow:0 4px 18px rgba(255,102,0,.4)}50%{box-shadow:0 4px 32px rgba(255,102,0,.7)}}
+.bet-btn.cancel{background:linear-gradient(135deg,#444,#222);color:var(--muted);}
+.bet-btn.off{opacity:.4;cursor:not-allowed;transform:none;animation:none;box-shadow:none;}
+.btn-sub{font-size:.66rem;opacity:.8;display:block;margin-top:2px;font-family:'Rajdhani',sans-serif;letter-spacing:0;}
+.lbt-display{display:flex;align-items:center;gap:8px;padding:6px 0;}
+.lbt-icon{font-size:1.5rem;flex-shrink:0;}
+.lbt-num{font-family:'Orbitron',monospace;font-size:1.6rem;font-weight:900;color:var(--accent);transition:color .2s;min-width:60px;}
+.lbt-num.bump{color:#fff;}
+.lbt-sub{display:flex;gap:12px;margin-top:2px;}
+.lbt-co{display:flex;align-items:center;gap:5px;}
+.lbt-co-icon{font-size:1.1rem;}
+.lbt-co-num{font-family:'Orbitron',monospace;font-size:1.1rem;font-weight:700;}
+.lbt-co-num.green{color:var(--green);}
+.lbt-co-num.red{color:var(--red);}
+.lbt-co-num.bump-g{color:#fff;}
+.lbt-co-num.bump-r{color:#fff;}
+.win-pop{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(0);background:linear-gradient(135deg,rgba(0,255,136,.15),rgba(0,100,50,.3));border:2px solid var(--green);border-radius:18px;padding:22px 38px;text-align:center;z-index:200;pointer-events:none;transition:transform .3s cubic-bezier(.34,1.56,.64,1);}
+.win-pop.show{transform:translate(-50%,-50%) scale(1);}
+.win-title{font-family:'Orbitron',monospace;font-size:.95rem;color:var(--green);letter-spacing:3px;}
+.win-amt{font-family:'Orbitron',monospace;font-size:clamp(1.4rem,4vw,2.2rem);font-weight:900;color:var(--green);text-shadow:0 0 20px var(--green);margin:6px 0;}
+.win-mx{font-size:.88rem;color:var(--muted);}
+.ptcl{position:fixed;pointer-events:none;z-index:199;animation:pfly 1.2s ease-out forwards;font-size:1.1rem;}
+@keyframes pfly{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(0)}}
+.toast{position:fixed;bottom:14px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--panel);border:1px solid var(--border);border-radius:9px;padding:9px 20px;font-size:.86rem;z-index:300;transition:transform .3s;white-space:nowrap;}
+.toast.show{transform:translateX(-50%) translateY(0);}
+.toast.green{border-color:var(--green);color:var(--green);}
+.toast.red{border-color:var(--red);color:var(--red);}
+.cf{position:fixed;top:58px;left:50%;transform:translateX(-50%);background:rgba(0,200,255,.12);border:1px solid var(--accent);color:var(--accent);border-radius:8px;padding:7px 16px;font-family:'Orbitron',monospace;font-size:.7rem;letter-spacing:1px;z-index:400;pointer-events:none;opacity:0;transition:opacity .2s;}
+.cf.show{opacity:1;}
+@media(max-width:580px){
+  .app-body{flex-direction:column;padding:6px;gap:6px;overflow-y:auto;}
+  .bet-panel{width:100%;}
+  .canvas-wrap{min-height:200px;}
+  .uname,.uid-badge .uid-lbl{display:none;}
+  .pill-lbl{display:none;}
+}
+</style>
+</head>
+<body>
+<div class="fullscreen" id="LS"><div class="spinner"></div><div class="load-txt">MEMUAT SERVER...</div></div>
+<div class="fullscreen" id="LGN" style="display:none">
+  <div class="login-card">
+    <div class="login-logo">✦ SPACEMAN</div>
+    <div class="login-sub">Real-Time Server Game</div>
+    <div class="free-badge">🎁 BONUS Rp 10.000 Member Baru!</div>
+    <button class="google-btn" onclick="gLogin()">
+      <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="">
+      Masuk dengan Google
+    </button>
+    <div class="login-note">Game berjalan 24/7 di server<br>Akun baru dapat saldo gratis Rp 10.000</div>
+  </div>
+</div>
+<div class="cf" id="CF">ID Disalin! ✓</div>
+<div class="toast" id="TST"></div>
+<div id="app">
+<header>
+  <div class="logo">✦ SPACEMAN</div>
+  <div class="hdr-right">
+    <div class="uid-badge" onclick="copyUID()" title="Klik salin ID Pemain">
+      <div><span class="uid-lbl">ID Pemain</span><span class="uid-val" id="DID">—</span></div>
+      <span class="uid-copy">⎘</span>
+    </div>
+    <div class="pill" style="max-width:120px;">
+      <img class="uavatar" id="AVT" src="" alt="">
+      <span class="uname" id="UNM"></span>
+    </div>
+    <div class="pill">
+      <span class="pill-lbl">Saldo</span>
+      <span class="pill-val" id="BAL">Rp 0</span>
+    </div>
+    <button class="logout-btn" onclick="gOut()">Keluar</button>
+  </div>
+</header>
+<div class="app-body">
+  <div class="game-col">
+    <div class="hist-bar" id="HB"></div>
+    <div class="canvas-wrap" id="CW">
+      <div class="stars"></div>
+      <canvas id="CV"></canvas>
+      <div class="srv-badge"><div class="srv-dot"></div>SERVER LIVE</div>
+      <div class="mult-ov">
+        <div class="mult-val st-wait" id="MV">MENUNGGU</div>
+        <div class="mult-lbl" id="ML">Sinkronisasi...</div>
+      </div>
+      <div class="cd-ov" id="CDO">
+        <div class="cd-txt">Ronde dimulai dalam<span class="cd-num" id="CDN">5</span></div>
+      </div>
+      <div class="crash-ov" id="CRO">
+        <div class="crash-title">MELEDAK!</div>
+        <div class="crash-sub" id="CRS"></div>
+      </div>
+    </div>
+    <div class="status-bar">
+      <div class="sdot" id="SD"></div>
+      <div class="stxt" id="ST">Menyambung ke server...</div>
+    </div>
+  </div>
+  <div class="bet-panel">
+    <div class="box">
+      <div class="box-title">⚡ Pasang Taruhan</div>
+      <div class="bet-row">
+        <span class="blbl">Bet</span>
+        <div class="binput-wrap"><span class="bsym">Rp</span><input type="number" id="BA" value="5000" min="1000" step="1000"></div>
+      </div>
+      <div class="chips">
+        <button class="chip" onclick="addBet(1000)">+1K</button>
+        <button class="chip" onclick="addBet(5000)">+5K</button>
+        <button class="chip" onclick="addBet(10000)">+10K</button>
+        <button class="chip" onclick="halfBet()">½</button>
+        <button class="chip" onclick="addBet(25000)">+25K</button>
+        <button class="chip" onclick="addBet(50000)">+50K</button>
+        <button class="chip" onclick="addBet(100000)">+100K</button>
+        <button class="chip" onclick="dblBet()">×2</button>
+      </div>
+      <div class="auto-row">
+        <div class="tgl-wrap">
+          <div class="tgl" id="ATG" onclick="toggleAuto()"></div>
+          <span style="font-size:.75rem;color:var(--muted)">Auto Cashout</span>
+        </div>
+        <div class="binput-wrap ac-input">
+          <input type="number" id="ACV" value="2.00" min="1.01" step="0.1" style="padding:5px 7px;font-size:.78rem;">
+          <span style="padding:0 5px;color:var(--muted);font-size:.75rem">×</span>
+        </div>
+      </div>
+      <button class="bet-btn place" id="BB" onclick="handleBet()">
+        PASANG TARUHAN<span class="btn-sub" id="BS">Rp 5,000</span>
+      </button>
+    </div>
+    <div class="box" style="flex:1;min-height:0;">
+      <div class="box-title">👥 Live Bets</div>
+      <div class="lbt-display">
+        <span class="lbt-icon">👤</span>
+        <span class="lbt-num" id="LBC">0</span>
+      </div>
+      <div class="lbt-sub">
+        <div class="lbt-co">
+          <span class="lbt-co-icon">🟢</span>
+          <span class="lbt-co-num green" id="LBCO">0</span>
+        </div>
+        <div class="lbt-co">
+          <span class="lbt-co-icon">🔴</span>
+          <span class="lbt-co-num red" id="LBEX">0</span>
+        </div>
+      </div>
+      <div id="LBT" style="display:none"></div>
+    </div>
+  </div>
+</div>
+</div>
+<div class="win-pop" id="WP">
+  <div class="win-title">🚀 CASHOUT BERHASIL!</div>
+  <div class="win-amt" id="WA"></div>
+  <div class="win-mx" id="WM"></div>
+</div>
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import{getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import{getDatabase,ref,get,set,onValue}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+const FB=initializeApp({apiKey:"AIzaSyCkLgYUCO_Q5dryeGR8Xtc8VSA04W_bH34",authDomain:"web-login-383a4.firebaseapp.com",databaseURL:"https://web-login-383a4-default-rtdb.firebaseio.com",projectId:"web-login-383a4",storageBucket:"web-login-383a4.firebasestorage.app",messagingSenderId:"43262683349",appId:"1:43262683349:web:58c4044ff3c96cd10e9a5c"});
+const auth=getAuth(FB),db=getDatabase(FB),gp=new GoogleAuthProvider();
+let ME=null,bal=0,autoCO=false,acMult=2.0;
+let phase='waiting',roundId=null,srvStart=null,srvCrash=1.0,cdEndMs=0;
+let betPlaced=false,cashedOut=false,betAmount=0,pRow=null;
+let fakeBets=[],history=[];
+const cv=document.getElementById('CV'),ctx=cv.getContext('2d');
+let raf=null,exF=0;
+
+window.gLogin=()=>signInWithPopup(auth,gp).catch(e=>toast(e.message,'red'));
+window.gOut=()=>signOut(auth);
+
+onAuthStateChanged(auth,async u=>{
+  el('LS').style.display='none';
+  if(!u){el('LGN').style.display='flex';el('app').style.display='none';ME=null;stopR();return;}
+  ME=u;
+  el('LGN').style.display='none';
+  el('app').style.display='flex';
+  const uRef=ref(db,'users/'+u.uid);
+  const sn=await get(uRef);
+  if(!sn.exists()){
+    const pid=genPID();
+    await set(uRef,{uid:u.uid,playerID:pid,name:u.displayName||'Player',email:u.email||'',photo:u.photoURL||'',balance:10000,createdAt:Date.now()});
+    toast('🎁 Selamat datang! Bonus Rp 10.000 sudah masuk!','green');
+  }
+  onValue(ref(db,'users/'+u.uid+'/balance'),s=>{bal=s.val()??0;updBal();});
+  onValue(ref(db,'users/'+u.uid+'/playerID'),s=>{
+    const pid=s.val()||u.uid.slice(0,8).toUpperCase();
+    el('DID').textContent=pid;
+  });
+  el('AVT').src=u.photoURL||'';
+  el('UNM').textContent=(u.displayName||'Player').split(' ')[0];
+  onValue(ref(db,'game/state'),sn=>{if(!sn.exists()){initSrv();return;}syncState(sn.val());});
+  onValue(ref(db,'game/history'),sn=>{history=sn.val()?Object.values(sn.val()):[];renderHist();});
+  startR();
+  await initSrv();
+});
+
+async function initSrv(){
+  const sn=await get(ref(db,'game/state'));
+  if(!sn.exists())await writeCD();
+}
+
+function genCrash(){
+  const r=Math.random();
+  if(r<0.05)return 1.0;
+  return Math.max(1.01,Math.min(0.99/(1-r*0.95),100));
+}
+
+async function writeCD(adminCP=null){
+  const cp=adminCP??genCrash();
+  await set(ref(db,'game/state'),{phase:'countdown',roundId:Date.now(),crashPoint:cp,countdownEnd:Date.now()+6000,startedAtMs:null});
+  set(ref(db,'game/nextCrashPoint'),null);
+}
+
+async function writeRun(cp,rid){
+  await set(ref(db,'game/state'),{phase:'running',roundId:rid,crashPoint:cp,countdownEnd:null,startedAtMs:Date.now()});
+}
+
+async function writeCrash(cp,rid,startMs){
+  await set(ref(db,'game/state'),{phase:'crashed',roundId:rid,crashPoint:cp,countdownEnd:null,startedAtMs:startMs,crashedAt:Date.now()});
+  const hs=await get(ref(db,'game/history'));
+  let arr=hs.val()?Object.values(hs.val()):[];
+  arr.unshift(cp);arr=arr.slice(0,20);
+  await set(ref(db,'game/history'),arr);
+}
+
+function syncState(sv){
+  const prev=phase;
+  phase=sv.phase;roundId=sv.roundId;
+  const now=Date.now();
+  if(phase==='countdown'){
+    cdEndMs=sv.countdownEnd||now;
+    srvCrash=sv.crashPoint;
+    if(cdEndMs<=now){advRun(sv);return;}
+    el('CDO').classList.add('show');
+    el('CRO').classList.remove('show');
+    if(prev!=='countdown'){betPlaced=false;cashedOut=false;betAmount=0;pRow=null;genFake(srvCrash);exF=0;}
+    updUI();
+    setTimeout(()=>advIfStale('countdown',roundId),cdEndMs-now+250);
+  }else if(phase==='running'){
+    srvStart=sv.startedAtMs||now;srvCrash=sv.crashPoint;
+    el('CDO').classList.remove('show');el('CRO').classList.remove('show');
+    const elapsed=Date.now()-srvStart,dur=getCDur(srvCrash);
+    if(elapsed/1000>=dur){advCrash(sv);return;}
+    if(prev!=='running') startCoAnim(); // mulai animasi cashout
+    setTimeout(()=>advIfStale('running',roundId),dur*1000-(Date.now()-srvStart)+150);
+    updUI();
+  }else if(phase==='crashed'){
+    srvCrash=sv.crashPoint;
+    el('CRO').classList.add('show');
+    el('CRS').textContent='Terbang di '+fmt(srvCrash);
+    el('CDO').classList.remove('show');
+    if(betPlaced&&!cashedOut)pRow='lost';
+    if(prev!=='crashed') finalizeCoAnim(); // tampilkan sisa merah
+    addHist(srvCrash);updUI();
+    const nxt=Math.max(0,3000-(now-(sv.crashedAt||now)));
+    setTimeout(()=>advIfStale('crashed',roundId),nxt+250);
+  }
+}
+
+async function advIfStale(ep,er){
+  const sn=await get(ref(db,'game/state'));
+  if(!sn.exists()){await writeCD();return;}
+  const sv=sn.val();
+  if(sv.phase!==ep||sv.roundId!==er)return;
+  if(ep==='countdown')await advRun(sv);
+  else if(ep==='running')await advCrash(sv);
+  else if(ep==='crashed'){
+    const ac=await get(ref(db,'game/nextCrashPoint'));
+    const acp=ac.val();
+    await writeCD(acp&&acp>1?acp:null);
+  }
+}
+
+async function advRun(sv){
+  const sn=await get(ref(db,'game/state'));
+  if(!sn.exists()||sn.val().roundId!==sv.roundId||sn.val().phase!=='countdown')return;
+  await writeRun(sv.crashPoint,sv.roundId);
+}
+async function advCrash(sv){
+  const sn=await get(ref(db,'game/state'));
+  if(!sn.exists()||sn.val().roundId!==sv.roundId||sn.val().phase!=='running')return;
+  await writeCrash(sv.crashPoint,sv.roundId,sv.startedAtMs||Date.now()-getCDur(sv.crashPoint)*1000);
+}
+
+function getCM(){
+  if(phase!=='running'||!srvStart)return 1.0;
+  const e=(Date.now()-srvStart)/1000,dur=getCDur(srvCrash),gr=Math.log(srvCrash)/dur;
+  return Math.min(srvCrash,Math.pow(Math.E,e*gr));
+}
+function getCDur(cp){return Math.log(cp)*4+2;}
+
+window.handleBet=()=>{
+  if(phase==='running'){if(betPlaced&&!cashedOut)doCO();}
+  else if(phase==='countdown'||phase==='waiting'){if(betPlaced)cancelBet();else placeBet();}
+};
+
+function placeBet(){
+  const amt=parseInt(el('BA').value);
+  if(isNaN(amt)||amt<1000){toast('Minimal Rp 1.000','red');return;}
+  if(amt>bal){toast('Saldo tidak cukup!','red');return;}
+  betAmount=amt;betPlaced=true;cashedOut=false;pRow=null;
+  set(ref(db,'users/'+ME.uid+'/balance'),bal-amt);
+  updUI();renderLB();
+}
+function cancelBet(){
+  set(ref(db,'users/'+ME.uid+'/balance'),bal+betAmount);
+  betPlaced=false;betAmount=0;updUI();renderLB();
+}
+function doCO(){
+  if(!betPlaced||cashedOut)return;
+  cashedOut=true;
+  const m=getCM(),win=betAmount*m;pRow='win';
+  set(ref(db,'users/'+ME.uid+'/balance'),bal+win);
+  showWin(win,m);spawnP();updUI();renderLB();
+}
+
+// auto-cashout check — lightweight, runs often
+setInterval(()=>{
+  if(phase==='running'&&betPlaced&&!cashedOut&&autoCO&&getCM()>=acMult)doCO();
+},80);
+
+function updUI(){
+  const mv=el('MV'),ml=el('ML'),btn=el('BB'),sd=el('SD'),st=el('ST'),amt=parseInt(el('BA').value)||0;
+  if(phase==='countdown'||phase==='waiting'){
+    const sec=phase==='countdown'?Math.max(0,Math.ceil((cdEndMs-Date.now())/1000)):0;
+    mv.className='mult-val st-wait';mv.textContent=sec+'s';
+    ml.textContent='Ronde berikutnya...';sd.className='sdot wait';
+    st.innerHTML='Status: <span>Ronde baru dalam '+sec+'s</span>';
+    if(!betPlaced){btn.className='bet-btn place';btn.disabled=false;btn.innerHTML='PASANG TARUHAN<span class="btn-sub">'+fRp(amt)+'</span>';}
+    else{btn.className='bet-btn cancel';btn.disabled=false;btn.innerHTML='BATALKAN<span class="btn-sub">'+fRp(betAmount)+'</span>';}
+  }else if(phase==='running'){
+    const m=getCM();mv.className='mult-val st-run';mv.textContent=fmt(m);
+    ml.textContent='Sedang terbang 🚀';sd.className='sdot run';
+    st.innerHTML='Status: <span>Berjalan — '+fmt(m)+'</span>';
+    if(betPlaced&&!cashedOut){btn.className='bet-btn cashout';btn.disabled=false;btn.innerHTML='CASHOUT SEKARANG<span class="btn-sub">'+fRp(betAmount*m)+'</span>';}
+    else{btn.className='bet-btn off';btn.disabled=true;btn.innerHTML=(cashedOut?'CASHOUT ✓':'MENUNGGU')+'<span class="btn-sub">Tunggu ronde berikutnya</span>';}
+  }else if(phase==='crashed'){
+    mv.className='mult-val st-crash';mv.textContent=fmt(srvCrash);
+    ml.textContent='Meledak!';sd.className='sdot crash';
+    st.innerHTML='Status: <span style="color:var(--red)">Crash di '+fmt(srvCrash)+'</span>';
+    btn.className='bet-btn off';btn.disabled=true;btn.innerHTML='MENUNGGU...<span class="btn-sub">Ronde berikutnya</span>';
+  }
+  renderLB();
+}
+
+function updBal(){el('BAL').textContent=fRp(bal);}
+
+// ── Live Bets counter ──
+let lbTarget=0;
+let lbCurrent=0;
+let lbTimer=null;
+let lbGreen=0;   // sudah cashout (hijau)
+let lbRed=0;     // belum cashout / kena crash (merah)
+let lbCoTimer=null; // animasi cashout saat running
+
+function genFake(cp){
+  lbTarget = 200 + Math.floor(Math.random() * 1001);
+  lbCurrent = 0;
+  lbGreen = 0;
+  lbRed = 0;
+  clearInterval(lbTimer);
+  clearTimeout(lbTimer);
+  clearInterval(lbCoTimer);
+
+  // reset tampilan hijau/merah
+  const eg=el('LBCO'); if(eg)eg.textContent='0';
+  const er=el('LBEX'); if(er)er.textContent='0';
+
+  // animasi utama: patah-patah naik selama 6 detik
+  let scheduled = 0;
+  const totalMs = 5800;
+
+  function scheduleNext(){
+    if(lbCurrent >= lbTarget || phase !== 'countdown') return;
+    const delay = 80 + Math.random() * 520;
+    const jump  = 1 + Math.floor(Math.random() * 40);
+    scheduled += delay;
+    if(scheduled > totalMs) return;
+    setTimeout(()=>{
+      if(phase !== 'countdown') return;
+      lbCurrent = Math.min(lbTarget, lbCurrent + jump);
+      renderLB();
+      scheduleNext();
+    }, delay);
+  }
+  scheduleNext();
+  fakeBets = [];
+}
+
+// dipanggil saat fase running dimulai — simulasi cashout bertahap
+function startCoAnim(){
+  clearInterval(lbCoTimer);
+  const total = Math.round(lbCurrent) + (betPlaced?1:0);
+  // target cashout: 40–75% dari total yang bet
+  const coTarget = Math.floor(total * (0.40 + Math.random()*0.35));
+  lbGreen = 0;
+  lbRed   = 0;
+
+  lbCoTimer = setInterval(()=>{
+    if(phase !== 'running'){ clearInterval(lbCoTimer); return; }
+    if(lbGreen >= coTarget){ clearInterval(lbCoTimer); return; }
+    // tambah 1–8 cashout per tick, random jeda
+    const add = 1 + Math.floor(Math.random()*8);
+    lbGreen = Math.min(coTarget, lbGreen + add);
+    renderLB();
+  }, 200 + Math.random()*400);
+}
+
+// dipanggil saat crash — sisa yang belum CO jadi merah
+function finalizeCoAnim(){
+  clearInterval(lbCoTimer);
+  const total = Math.round(lbCurrent) + (betPlaced?1:0);
+  lbRed = Math.max(0, total - lbGreen);
+  // kurangi 1 jika pemain sendiri cashout (sudah hijau dari game logic)
+  if(betPlaced && pRow==='win' && lbGreen>0) lbGreen = Math.max(0, lbGreen-1), lbGreen++;
+  renderLB();
+}
+
+function updFake(){}
+
+function renderLB(){
+  const playerBet = betPlaced ? 1 : 0;
+  const displayed = Math.round(lbCurrent) + playerBet;
+
+  // angka utama
+  const e1 = el('LBC');
+  if(e1){ e1.textContent = displayed; e1.classList.add('bump'); setTimeout(()=>e1.classList.remove('bump'),150); }
+
+  // hijau
+  const eg = el('LBCO');
+  if(eg){
+    const gVal = lbGreen + (betPlaced && pRow==='win' ? 1 : 0);
+    eg.textContent = gVal;
+    eg.classList.add('bump-g'); setTimeout(()=>eg.classList.remove('bump-g'),150);
+  }
+
+  // merah
+  const er = el('LBEX');
+  if(er){
+    const rVal = lbRed + (betPlaced && pRow==='lost' ? 1 : 0);
+    er.textContent = rVal;
+    er.classList.add('bump-r'); setTimeout(()=>er.classList.remove('bump-r'),150);
+  }
+}
+
+function addHist(m){history.unshift(m);if(history.length>20)history.pop();renderHist();}
+function renderHist(){
+  el('HB').innerHTML=history.map(m=>{let c='h-low';if(m>=2)c='h-mid';if(m>=5)c='h-hi';return`<span class="hist-item ${c}">${m.toFixed(2)}×</span>`;}).join('');
+}
+
+new ResizeObserver(()=>{const w=el('CW');cv.width=w.offsetWidth;cv.height=w.offsetHeight;}).observe(el('CW'));
+(()=>{const w=el('CW');cv.width=w.offsetWidth;cv.height=w.offsetHeight;})();
+
+function startR(){stopR();raf=requestAnimationFrame(loop);}
+function stopR(){if(raf){cancelAnimationFrame(raf);raf=null;}}
+function loop(){
+  // ── per-frame live UI updates ──
+  if(phase==='countdown'&&cdEndMs>0){
+    const sec=Math.max(0,Math.ceil((cdEndMs-Date.now())/1000));
+    // overlay countdown number
+    const cdn=el('CDN');if(cdn)cdn.textContent=sec;
+    // big center display
+    const mv=el('MV');if(mv)mv.textContent=sec+'s';
+    // status bar
+    const st=el('ST');if(st)st.innerHTML='Status: <span>Ronde baru dalam '+sec+'s</span>';
+  }
+  if(phase==='running'){
+    const m=getCM();
+    const mv=el('MV');if(mv)mv.textContent=fmt(m);
+    const st=el('ST');if(st)st.innerHTML='Status: <span>Berjalan — '+fmt(m)+'</span>';
+    if(betPlaced&&!cashedOut){
+      const s=document.querySelector('#BB .btn-sub');if(s)s.textContent=fRp(betAmount*m);
+      const btn=el('BB');if(btn)btn.innerHTML='CASHOUT SEKARANG<span class="btn-sub">'+fRp(betAmount*m)+'</span>';
+    }
+  }
+  draw();
+  raf=requestAnimationFrame(loop);
+}
+
+function draw(){
+  const W=cv.width,H=cv.height,now=Date.now();
+  ctx.clearRect(0,0,W,H);
+  // grid
+  ctx.strokeStyle='rgba(26,58,92,.35)';ctx.lineWidth=1;
+  for(let x=0;x<=W;x+=60){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(let y=0;y<=H;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+
+  // Astronaut is ALWAYS at fixed X = 22% of width, never moves horizontally
+  const manX = W * 0.22;
+
+  if(phase==='running' && srvStart){
+    const elapsed = (now - srvStart) / 1000;
+    // Y: fixed 30-second upward drift — completely independent of crash point
+    const RISE_SECS = 30;
+    const prog = Math.min(elapsed / RISE_SECS, 1);
+    const topY  = H * 0.18;
+    const botY  = H * 0.72;
+    const baseY = botY - prog * (botY - topY);
+    const bob   = Math.sin(elapsed * 3.0) * 14;  // ~0.48 Hz gentle bob
+    const manY  = Math.max(topY - 10, baseY + bob);
+
+    // Trail line: starts at bottom-left corner of canvas area,
+    // grows rightward following astronaut's current Y.
+    // Points stored per frame so the trail is accurate — we redraw each frame.
+    const lx0 = W * 0.04;       // line X start (left edge margin)
+    const ly0 = H * 0.72;       // line Y start (same as astronaut start Y)
+    const lx1 = manX - 22;      // line X tip: just left of astronaut
+    const ly1 = manY;           // line Y tip: current astronaut Y
+
+    // smooth bezier trail
+    const cpx = lx0 + (lx1 - lx0) * 0.55;
+    const cpy = ly0 - (ly0 - ly1) * 0.5;
+
+    // glow line
+    ctx.beginPath();
+    ctx.moveTo(lx0, ly0);
+    ctx.bezierCurveTo(cpx, ly0, cpx, cpy, lx1, ly1);
+    ctx.strokeStyle = 'rgba(0,200,255,.7)';
+    ctx.lineWidth = 2.5;
+    ctx.shadowColor = '#00c8ff'; ctx.shadowBlur = 14;
+    ctx.stroke(); ctx.shadowBlur = 0;
+
+    // filled area under trail
+    ctx.beginPath();
+    ctx.moveTo(lx0, ly0);
+    ctx.bezierCurveTo(cpx, ly0, cpx, cpy, lx1, ly1);
+    ctx.lineTo(lx1, H * 0.85);
+    ctx.lineTo(lx0, H * 0.85);
+    const gf = ctx.createLinearGradient(0, topY, 0, H);
+    gf.addColorStop(0, 'rgba(0,102,255,.12)');
+    gf.addColorStop(1, 'rgba(0,200,255,.01)');
+    ctx.fillStyle = gf; ctx.fill();
+
+    drawMan(manX, manY);
+
+  } else if(phase === 'crashed'){
+    exF = (exF + 1) % 40;
+    drawExp(W * 0.7, H * 0.3);
+    drawMan(manX, H * 0.72); // idle at start position
+
+  } else {
+    // waiting / countdown: gentle bob in place
+    const idleY = H * 0.72 + Math.sin(now / 650) * 9;
+    drawMan(manX, idleY);
+  }
+}
+
+function drawExp(x,y){
+  [1,1.5,2.2].forEach((r,i)=>{
+    const a=Math.max(0,.55-exF/40-i*.12);
+    ctx.beginPath();ctx.arc(x,y,(18+exF*2)*r,0,Math.PI*2);
+    ctx.strokeStyle=`rgba(255,51,85,${a})`;ctx.lineWidth=3-i;
+    ctx.shadowColor='#ff3355';ctx.shadowBlur=14;ctx.stroke();ctx.shadowBlur=0;
+  });
+  ctx.beginPath();ctx.arc(x,y,13,0,Math.PI*2);
+  ctx.fillStyle=`rgba(255,110,0,${Math.max(0,.75-exF/40)})`;ctx.fill();
+}
+
+function drawMan(x, y){
+  ctx.save();
+  ctx.translate(x, y);
+  // tiny random vibration = jetpack shake
+  ctx.translate((Math.random()-0.5)*2.2, (Math.random()-0.5)*2.2);
+  ctx.shadowColor='#00c8ff'; ctx.shadowBlur=18;
+  // body
+  ctx.beginPath();ctx.ellipse(0,2,10,13,0,0,Math.PI*2);
+  ctx.fillStyle='#c8e8ff';ctx.fill();
+  ctx.strokeStyle='#0066ff';ctx.lineWidth=1.5;ctx.stroke();
+  // helmet
+  ctx.beginPath();ctx.arc(0,-9,9,0,Math.PI*2);
+  ctx.fillStyle='#dff0ff';ctx.fill();
+  ctx.strokeStyle='#0099ff';ctx.lineWidth=1.5;ctx.stroke();
+  // visor
+  ctx.beginPath();ctx.arc(1,-9,5.5,0,Math.PI*2);
+  ctx.fillStyle='rgba(0,150,255,.85)';ctx.fill();
+  ctx.beginPath();ctx.ellipse(-0.5,-11,2,1.5,-0.4,0,Math.PI*2);
+  ctx.fillStyle='rgba(255,255,255,.6)';ctx.fill();
+  // arms
+  ctx.strokeStyle='#b0d8f8';ctx.lineWidth=4;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(-8,2);ctx.lineTo(-14,9);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(8,2);ctx.lineTo(14,9);ctx.stroke();
+  // legs
+  ctx.strokeStyle='#a0c8e8';ctx.lineWidth=4;
+  ctx.beginPath();ctx.moveTo(-4,13);ctx.lineTo(-6,21);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(4,13);ctx.lineTo(6,21);ctx.stroke();
+  // jetpack flame — flickers with sine
+  ctx.shadowColor='#ff6600';ctx.shadowBlur=16;
+  const fh = 9 + Math.sin(Date.now()/65)*5;
+  const fg = ctx.createLinearGradient(0,18,0,18+fh);
+  fg.addColorStop(0,'rgba(255,210,0,.95)');
+  fg.addColorStop(0.5,'rgba(255,100,0,.8)');
+  fg.addColorStop(1,'rgba(255,40,0,0)');
+  ctx.beginPath();ctx.moveTo(-5,16);ctx.lineTo(0,18+fh);ctx.lineTo(5,16);
+  ctx.fillStyle=fg;ctx.fill();
+  ctx.shadowBlur=0;ctx.restore();
+}
+
+function showWin(amt,m){el('WA').textContent=fRp(amt);el('WM').textContent='× '+m.toFixed(2);el('WP').classList.add('show');setTimeout(()=>el('WP').classList.remove('show'),2500);}
+function spawnP(){const e=['💰','🚀','⭐','✨','💫','🌟'];for(let i=0;i<12;i++){const d=document.createElement('div');d.className='ptcl';d.textContent=e[Math.floor(Math.random()*e.length)];d.style.left=(window.innerWidth/2+(Math.random()-.5)*200)+'px';d.style.top=(window.innerHeight/2)+'px';d.style.setProperty('--dx',((Math.random()-.5)*300)+'px');d.style.setProperty('--dy',(-100-Math.random()*200)+'px');document.body.appendChild(d);setTimeout(()=>d.remove(),1300);}}
+
+function genPID(){const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';return'SP'+Array.from({length:6},()=>c[Math.floor(Math.random()*c.length)]).join('');}
+function fRp(n){return'Rp '+Math.floor(n).toLocaleString('id-ID');}
+function fmt(n){return n.toFixed(2)+'×';}
+function el(id){return document.getElementById(id);}
+
+let tt;
+window.toast=(msg,t='')=>{const e=el('TST');e.textContent=msg;e.className='toast show '+t;clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),3000);};
+window.copyUID=()=>{const v=el('DID').textContent;if(!v||v==='—')return;navigator.clipboard.writeText(v).catch(()=>{});const f=el('CF');f.classList.add('show');setTimeout(()=>f.classList.remove('show'),1800);};
+window.addBet=a=>{const i=el('BA');i.value=Math.max(1000,(parseInt(i.value)||0)+a);updBS();};
+window.halfBet=()=>{const i=el('BA');i.value=Math.max(1000,Math.floor((parseInt(i.value)||0)/2));updBS();};
+window.dblBet=()=>{const i=el('BA');i.value=Math.min(bal,(parseInt(i.value)||0)*2);updBS();};
+window.toggleAuto=()=>{autoCO=!autoCO;el('ATG').classList.toggle('on',autoCO);};
+el('ACV').addEventListener('input',e=>{acMult=parseFloat(e.target.value)||2;});
+el('BA').addEventListener('input',updBS);
+function updBS(){const a=parseInt(el('BA').value)||0;const s=document.querySelector('#BB .btn-sub');if(s&&phase!=='running')s.textContent=fRp(a);}
+</script>
+</body>
+</html>
